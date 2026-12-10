@@ -30,8 +30,24 @@ class RbxAnimationsPreferences(AddonPreferences):
         default="",
     )
 
+    blood_abc_path: bpy.props.StringProperty(
+        name="Blood .abc",
+        description="Blood-splatter Alembic used by Effects > Add Blood (remembered after each use)",
+        subtype="FILE_PATH",
+        default="",
+    )
+
+    blood_material_blend: bpy.props.StringProperty(
+        name="Blood Material .blend",
+        description="The .blend holding the blood material (empty = look next to the .abc)",
+        subtype="FILE_PATH",
+        default="",
+    )
+
     def draw(self, context):
         layout = self.layout
+        layout.prop(self, "blood_abc_path")
+        layout.prop(self, "blood_material_blend")
         row = layout.row(align=True)
         row.prop(self, "roblox_content_path")
         row.operator(
@@ -98,7 +114,7 @@ bl_info = {
     "name": "Roblox Animations Importer/Exporter",
     "description": "Plugin for importing roblox rigs and exporting animations.",
     "author": "Cautioned",
-    "version": (3, 2, 0),
+    "version": (3, 3, 0),
     "blender": (2, 80, 0),
     "location": "View3D > Toolbar",
 }
@@ -161,6 +177,8 @@ _classes = [
     _resolve_operator_class("OBJECT_OT_Bake"),
     _resolve_operator_class("OBJECT_OT_Bake_File"),
     _resolve_operator_class("OBJECT_OT_ImportRobloxAnimations"),
+    _resolve_operator_class("OBJECT_OT_AddBlood", fallback_module="effects_ops"),
+    _resolve_operator_class("OBJECT_OT_AddWeapon", fallback_module="weapon_attach_ops"),
     _resolve_operator_class("OBJECT_OT_ValidateMotionPaths"),
     _resolve_operator_class("OBJECT_OT_ClearMotionPathValidation"),
     # Constraint operators

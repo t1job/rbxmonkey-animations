@@ -122,6 +122,17 @@ class OBJECT_PT_RbxAnimations(bpy.types.Panel):
             icon="ACTION",
         )
 
+        # --- EFFECTS ---
+        effects_box = layout.box()
+        effects_box.label(text="Effects", icon="SHADERFX")
+        # Enabled once the target rig has an animation (operator poll).
+        effects_box.operator(
+            "object.rbxanims_add_blood", text="Add Blood (.abc)", icon="MOD_FLUIDSIM"
+        )
+        effects_box.operator(
+            "object.rbxanims_add_weapon", text="Add Weapon", icon="MOD_ARMATURE"
+        )
+
         # --- 2. LIVE-SYNC SERVER & UPDATES ---
         server_box = layout.box()
         row = server_box.row(align=True)  # Align row elements

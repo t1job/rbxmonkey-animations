@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.3.0 (2026-12-10)
+
+### Added
+- **Preview on Click** in the Import Animations file browser: clicking a file plays its animation on the rig while the window is open. Files made for the other rig type (R15 on R6 or the reverse) show a message instead of a partial preview. Cancelling or importing restores the rig's action, pose, mode, the timeline and playback.
+- **Effects** section in the panel (between Setup and Connection) with **Add Blood (.abc)**:
+  - Imports a blood-splatter Alembic without changing the frame range and keeps only the blood mesh (option to keep the simulation's helper objects).
+  - Keys the cache time (Override Frame) so the splash plays across the rig's current animation, or from the current frame to its end. The cache's start and end are detected automatically or can be set by hand. The blood is hidden before it starts.
+  - Follows the rig with a Copy Location constraint (Torso / UpperTorso / HumanoidRootPart, or a chosen bone; rotation optional), with a scale option.
+  - Appends the blood material (default `blood mat`) from a .blend next to the .abc or a chosen one.
+  - Puts the blood in a `RBXMonkey Effects` collection. The .abc and material paths are remembered in the add-on preferences.
+- **Effects › Add Weapon**: imports a weapon and holds it in the rig's right hand (`Right Arm` on R6, `RightHand` on R15, or a chosen bone).
+  - Formats: `.obj`, `.fbx`, `.gltf`/`.glb`, `.stl`, `.ply`, `.usd`/`.usda`/`.usdc`/`.usdz`, `.abc`, `.x3d`/`.wrl`, and Roblox `.rbxm` (MeshParts are downloaded, so the Roblox login is needed; invisible parts and the import's rig scaffolding are removed).
+  - Grip: a `.rbxm` weapon's `_grip`/grip attachment, `RightGripAttachment`, or Tool `Handle` + `Grip` is lined up with the hand. Other files are aimed along their longest axis with the muzzle at the slimmer end, or along a chosen axis.
+  - The weapon is grouped under a `Weapon_<name>` empty with a Child Of constraint on the hand bone; move, rotate or scale that empty to adjust the hold.
+  - Extra scenes that some glTF/USD files bring in are discarded.
+
+### Changed
+- **Import Animations** no longer changes the scene's frame range or current frame; the timeline stays as you set it, as the frame rate already did. Imported actions still start at frame 0.
+- File imports replace only the rig's active action; NLA tracks and drivers on the armature are kept.
+
+### Fixed
+- `.rbxm` models saved by current Roblox Studio import their MeshParts: `MeshPart.MeshContent` and `TextureContent` are read when the older `MeshId` / `TextureID` are missing (these parts were skipped as "no mesh" before).
+- The version shown in the RBXMonkey panel is read from `blender_manifest.toml`, which is now at 3.3.0. Installs built from the release zip show the correct version.
+
 ## 3.2.0 (2026-12-08)
 
 Changes in this modified version, on top of RBXMonkey 3.1.2 by Cautioned.

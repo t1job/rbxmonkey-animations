@@ -15,6 +15,9 @@ This version adds an **Import Animations** button. It loads Roblox animations sa
   - **Skip Other Rig Types**: skip animations that don't fit the rig (for example R15 animations on an R6 rig).
   - **Replace Same-Named Actions**: re-importing replaces the action instead of adding a `.001` copy.
 - Uses the same pose maths as RBXMonkey's live-sync importer, including Roblox easing styles and IK rig handling. The rig stays where it stands: HumanoidRootPart motion is applied relative to its rest position.
+- **Preview on Click**: in the import window, clicking a file plays it on the rig before you import.
+- **Effects › Add Blood (.abc)**: adds a blood-splatter Alembic timed to the rig's current animation and following the rig. Bring your own `.abc` and material `.blend`; none are included with this add-on.
+- **Effects › Add Weapon**: imports a weapon (`.obj`, `.fbx`, `.gltf`/`.glb`, `.stl`, `.ply`, `.usd`, `.abc` or Roblox `.rbxm`) and constrains it to the rig's right hand. Grip attachments in `.rbxm` weapons are used when present; adjust the hold by moving the `Weapon_<name>` empty.
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
 

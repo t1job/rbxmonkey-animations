@@ -47,6 +47,12 @@ from .weapon_ops import (
     OBJECT_OT_AttachMeshToBone,
     OBJECT_OT_ImportAndAttach,
 )
+from .effects_ops import (
+    OBJECT_OT_AddBlood,
+)
+from .weapon_attach_ops import (
+    OBJECT_OT_AddWeapon,
+)
 from .server_ops import (
     StartServerOperator,
     StopServerOperator,
@@ -94,6 +100,8 @@ __all__ = [
     "OBJECT_OT_Bake",
     "OBJECT_OT_Bake_File",
     "OBJECT_OT_ImportRobloxAnimations",
+    "OBJECT_OT_AddBlood",
+    "OBJECT_OT_AddWeapon",
     "OBJECT_OT_ValidateMotionPaths",
     "OBJECT_OT_ClearMotionPathValidation",
     # Constraint operators

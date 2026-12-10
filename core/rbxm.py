@@ -1938,7 +1938,10 @@ def rbxm_to_part_aux(data: Optional[bytes] = None, *, instances=None, roots=None
 
         if inst.class_name == "MeshPart":
             entry["mesh_class"] = "MeshPart"
-            mesh_id = _content_to_str(_first_prop(inst, "MeshId"))
+            # Current Studio saves MeshPart.MeshContent; older files use MeshId.
+            mesh_id = _content_to_str(_first_prop(inst, "MeshId")) or _content_to_str(
+                _first_prop(inst, "MeshContent")
+            )
             if mesh_id:
                 entry["mesh_id"] = mesh_id
             mesh_size = _vec3(_first_prop(inst, "MeshSize"))
@@ -2098,7 +2101,9 @@ def rbxm_to_part_aux(data: Optional[bytes] = None, *, instances=None, roots=None
             entry["transparency"] = max(0.0, min(1.0, float(transparency)))
 
         # MeshPart texture id (most are empty on classic avatars).
-        texture_id = _content_or_asset_id(inst, "TextureID", "TextureId")
+        texture_id = _content_or_asset_id(inst, "TextureID", "TextureId") or _content_to_str(
+            _first_prop(inst, "TextureContent")
+        )
         if texture_id:
             entry["texture_id"] = texture_id
 

@@ -406,7 +406,9 @@ def execute_in_main_thread(task_id, armature_name, target_bone_rest=None, live_p
         pending_responses[task_id] = (False, f"Error during export: {str(e)}")
 
 
-def import_animation_data(ao, animation_data, action_name=None, root_relative=False):
+def import_animation_data(
+    ao, animation_data, action_name=None, root_relative=False, clear_animation_data=True
+):
     """Apply Roblox animation data ({"t", "kfs", ...}) to an armature as a new action.
 
     Clears the armature's current animation data, creates a new action, keys it and
@@ -416,9 +418,12 @@ def import_animation_data(ao, animation_data, action_name=None, root_relative=Fa
     root_relative: apply root-bone (HumanoidRootPart) poses on top of the rig's rest
     CFrame instead of as absolute positions, so a rig standing above the origin stays
     in place. Used for KeyframeSequence files, whose poses are offsets from rest.
+
+    clear_animation_data: when False, only the active action is replaced; NLA tracks
+    and drivers on the armature are left alone (used by file import and its preview).
     """
     # Clear existing animation data
-    if ao.animation_data:
+    if ao.animation_data and clear_animation_data:
         ao.animation_data_clear()
 
     # Reset pose to rest position to ensure a clean slate

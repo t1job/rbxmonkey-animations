@@ -50,7 +50,7 @@ _IMPORTERS = {
     ".x3d": ("import_scene.x3d", {}),
     ".wrl": ("import_scene.x3d", {}),
 }
-_ROBLOX_EXTS = {".rbxm"}
+_ROBLOX_EXTS = {".rbxm", ".rbxmx"}
 WEAPON_EXTENSIONS = tuple(sorted(set(_IMPORTERS) | _ROBLOX_EXTS))
 
 _T2B = axis_conversion(from_forward="Z", from_up="Y", to_forward="-Y", to_up="Z").to_4x4()
@@ -257,7 +257,7 @@ class OBJECT_OT_AddWeapon(Operator, ImportHelper):
     bl_idname = "object.rbxanims_add_weapon"
     bl_label = "Add Weapon"
     bl_description = (
-        "Import a weapon (.obj, .fbx, .gltf/.glb, .stl, .ply, .usd, .abc or Roblox .rbxm) "
+        "Import a weapon (.obj, .fbx, .gltf/.glb, .stl, .ply, .usd, .abc or Roblox .rbxm/.rbxmx) "
         "and constrain it to the target rig's right hand"
     )
     bl_options = {"REGISTER", "UNDO"}

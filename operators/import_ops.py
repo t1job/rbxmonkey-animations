@@ -3796,8 +3796,40 @@ class OBJECT_OT_ImportModel(bpy.types.Operator, ImportHelper):
     filename_ext = ".obj"
     filter_glob: bpy.props.StringProperty(default="*.obj", options={"HIDDEN"})
     filepath: bpy.props.StringProperty(name="File Path", maxlen=1024, default="")
+    preview: bpy.props.BoolProperty(
+        name="Preview on Click",
+        description="Show the rig in the viewport when you click a file (removed again on Cancel)",
+        default=True,
+    )
+
+    def check(self, context):
+        from . import import_preview
+
+        if self.preview:
+            import_preview.queue("OBJ", self.filepath)
+        else:
+            import_preview.queue_end()
+        return True
+
+    def cancel(self, context):
+        from . import import_preview
+
+        import_preview.end(context, restore_view=True)
+
+    def draw(self, context):
+        from . import import_preview
+
+        self.layout.prop(self, "preview")
+        import_preview.draw_box(self.layout, self.preview)
 
     def execute(self, context):
+        from . import import_preview
+
+        # Drop the preview first; the real import below rebuilds the rig.
+        import_preview.end(context, restore_view=False)
+        return self._execute_import(context)
+
+    def _execute_import(self, context):
         # Do not clear objects
         objnames_before_import = {obj.name for obj in iter_scene_objects(context.scene)}
         if bpy.app.version >= (5, 0, 0):
@@ -3923,6 +3955,10 @@ class OBJECT_OT_ImportModel(bpy.types.Operator, ImportHelper):
 
             # --- WEAPON IMPORT PATH ---
             if meta_loaded.get("exportType") == "weapon":
+                from .import_preview import is_previewing
+
+                if is_previewing():
+                    return {"FINISHED"}  # preview shows the meshes; no target pop-up
                 weapon_name = meta_loaded.get("weaponName", "Weapon")
                 _pending_weapon_import.clear()
                 _pending_weapon_import["weapon_name"] = weapon_name
@@ -4044,6 +4080,9 @@ class OBJECT_OT_ImportModel(bpy.types.Operator, ImportHelper):
             return {"CANCELLED"}
 
     def invoke(self, context, event):
+        from . import import_preview
+
+        import_preview.end(context, restore_view=True)
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
@@ -6485,10 +6524,12 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
 
     bl_label = "Import Roblox model/place (.rbxm/.rbxl)"
     bl_idname = "object.rbxanims_import_rbxm"
-    bl_description = "Import a Roblox .rbxm model or .rbxl place. Roblox login is required"
+    bl_description = (
+        "Import a Roblox model (.rbxm/.rbxmx) or place (.rbxl/.rbxlx). Roblox login is required"
+    )
 
     filename_ext = ".rbxm"
-    filter_glob: bpy.props.StringProperty(default="*.rbxm;*.rbxl", options={"HIDDEN"})
+    filter_glob: bpy.props.StringProperty(default="*.rbxm;*.rbxl;*.rbxmx;*.rbxlx", options={"HIDDEN"})
     filepath: bpy.props.StringProperty(name="File Path", maxlen=1024, default="")
     terrain_decimate: bpy.props.EnumProperty(
         name="Terrain LOD",
@@ -6564,14 +6605,55 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
     )
     directory: bpy.props.StringProperty(maxlen=1024, default="", options={"HIDDEN"})
 
+    preview: bpy.props.BoolProperty(
+        name="Preview on Click",
+        description=(
+            "Show the model in the viewport when you click a file (removed again on "
+            "Cancel). Places and models over 1,000 parts show a quick block preview"
+        ),
+        default=True,
+    )
+
+    def _preview_options(self):
+        return {
+            "mesh_lod": self.mesh_lod,
+            "import_beams": self.import_beams,
+            "import_decals": self.import_decals,
+            "material_defaults": self.material_defaults,
+            "terrain_decimate": self.terrain_decimate,
+            "terrain_smooth": self.terrain_smooth,
+            "terrain_blend": self.terrain_blend,
+        }
+
     def invoke(self, context, event):
+        from . import import_preview
+
         if not _require_rbxm_login(self):
             return {"CANCELLED"}
+        import_preview.end(context, restore_view=True)
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
+    def check(self, context):
+        from . import import_preview
+
+        if self.preview:
+            import_preview.queue("RBXM", self.filepath, self._preview_options())
+        else:
+            import_preview.queue_end()
+        return True
+
+    def cancel(self, context):
+        from . import import_preview
+
+        import_preview.end(context, restore_view=True)
+
     def draw(self, context):
+        from . import import_preview
+
         layout = self.layout
+        layout.prop(self, "preview")
+        import_preview.draw_box(layout, self.preview)
         geometry = layout.box()
         geometry.label(text="Geometry", icon="MESH_DATA")
         geometry.prop(self, "mesh_lod")
@@ -6590,6 +6672,10 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
 
     def execute(self, context):
         import os
+        from . import import_preview
+
+        # Drop the preview first; the real import below rebuilds the model.
+        import_preview.end(context, restore_view=False)
 
         # Recheck after the file browser: the user may have logged out or the
         # saved session may have expired. Direct operator calls use this gate too.
@@ -6634,7 +6720,7 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
 
         if imported == 0:
             release_transient_import_memory()
-            self.report({"ERROR"}, "No models imported. Check the .rbxm files contain parts/meshes.")
+            self.report({"ERROR"}, "No models imported. Check the files contain parts/meshes.")
             return {"CANCELLED"}
         if failures:
             release_transient_import_memory()
@@ -6653,7 +6739,7 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
         from ..rig.creation import _create_mesh_object_from_filemesh
         from ..rig.mesh_surface import _is_hidden_primary_part
 
-        is_place = os.path.splitext(filepath)[1].lower() == ".rbxl"
+        is_place = os.path.splitext(filepath)[1].lower() in (".rbxl", ".rbxlx")
         mesh_lod = int(self.mesh_lod)
         import_beams = bool(self.import_beams)
         import_decals = bool(self.import_decals)
@@ -6679,10 +6765,10 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
             sync_timing["parse"] = time.perf_counter() - t_parse
             print(f"[RbxmImport] rbxm parse took {sync_timing['parse']:.2f}s")
         except RbxmError as exc:
-            self.report({"ERROR"}, f"Failed to parse .rbxm: {exc}")
+            self.report({"ERROR"}, f"Failed to read the Roblox file: {exc}")
             return "CANCELLED"
         except Exception as exc:  # pragma: no cover - defensive
-            self.report({"ERROR"}, f"Unexpected .rbxm parse failure: {exc}")
+            self.report({"ERROR"}, f"Unexpected Roblox file read failure: {exc}")
             return "CANCELLED"
         finally:
             # parse_rbxm returns only supported metadata, so the original
@@ -7240,6 +7326,10 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
         # rbxm weapon has no Motor6D tree of its own.  Ask the user which rig
         # to attach to instead of running the rig pass on bare meshes.
         grips = meta_loaded.get("weaponGrip")
+        from .import_preview import is_previewing
+
+        if not is_place and isinstance(grips, list) and grips and built_objs and is_previewing():
+            return "FINISHED"  # preview shows the meshes; no target pop-up
         if not is_place and isinstance(grips, list) and grips and built_objs:
             weapon_name = rig_name
             _pending_weapon_import.clear()

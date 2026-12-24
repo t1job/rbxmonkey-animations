@@ -740,6 +740,16 @@ _WEAPON_GRIP_VERSION = "BlenderGripVersion"
 def _parse_chunks(data: bytes) -> Tuple[Dict[int, _Instance], Dict[int, _Instance]]:
     if len(data) > MAX_RBXM_SOURCE_BYTES:
         raise RbxmError("file exceeds import safety limit")
+    from . import rbxmx
+
+    if rbxmx.is_xml_model(data):
+        # .rbxmx / .rbxlx: same instance tree, read from Roblox XML.
+        try:
+            return rbxmx.parse_xml_instances(
+                data, _Instance, _PROPS_CLASSES, _MAX_INSTANCES
+            )
+        except ValueError as exc:
+            raise RbxmError(str(exc)) from exc
     if data[:8] != FILE_MAGIC:
         raise RbxmError("not a roblox binary model (bad magic)")
     if data[8:14] != FILE_SIGNATURE:

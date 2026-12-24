@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.1 (2026-12-11)
+
+### Changed
+- **Import Roblox** Preview on Click now previews places (`.rbxl`/`.rbxlx`) and models over 1,000 parts as a quick block preview: every visible part is shown as a coloured box, with no downloads, in about a second even for large places. The view frames where most of the parts are. Smaller models still preview with their real meshes.
+- The panel button is named **Import Roblox (.rbxm/.rbxl)** again (it still opens `.rbxmx`/`.rbxlx`), and so is the *File › Import* entry.
+
+## 3.4.0 (2026-12-11)
+
+### Added
+- **Preview on Click** for **Import Rig (.obj)** and **Import Roblox**: clicking a file in the import window shows the rig or model in the viewport and frames the view on it. Clicking another file swaps it; Cancel removes it and puts the view, selection and target rig back; Import replaces it with the real import.
+  - Roblox models over 1,000 parts and places (`.rbxl`/`.rbxlx`) aren't previewed, because loading them takes too long for a click; the window says so instead.
+  - The weapon target pop-up is skipped while previewing.
+- **Import Roblox** reads Roblox XML files, `.rbxmx` models and `.rbxlx` places, as well as binary `.rbxm`/`.rbxl`. XML is detected from the file's contents, so it also works for **Add Weapon** (`.rbxmx`) and for XML assets downloaded during import. Part colours saved as `Color` in XML are converted to match binary files.
+
 ## 3.3.0 (2026-12-10)
 
 ### Added

@@ -43,6 +43,9 @@ from .constraint_ops import (
     OBJECT_OT_AutoConstraint,
     OBJECT_OT_ManualConstraint,
 )
+from .avatar_ops import (
+    OBJECT_OT_ImportAvatar,
+)
 from .weapon_ops import (
     OBJECT_OT_AttachMeshToBone,
     OBJECT_OT_ImportAndAttach,
@@ -71,6 +74,7 @@ __all__ = [
     # Import operators
     "OBJECT_OT_ImportModel",
     "OBJECT_OT_ImportRbxm",
+    "OBJECT_OT_ImportAvatar",
     "OBJECT_OT_ImportFbxAnimation",
     "OBJECT_OT_ConfirmWeaponTarget",
     "OBJECT_OT_ApplyWeaponImport",

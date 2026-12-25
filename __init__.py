@@ -114,7 +114,7 @@ bl_info = {
     "name": "Roblox Animations Importer/Exporter",
     "description": "Plugin for importing roblox rigs and exporting animations.",
     "author": "Cautioned",
-    "version": (3, 4, 1),
+    "version": (3, 5, 0),
     "blender": (2, 80, 0),
     "location": "View3D > Toolbar",
 }
@@ -147,6 +147,7 @@ _classes = [
     _resolve_operator_class("OBJECT_OT_ApplyWeaponImport", fallback_module="import_ops"),
     _resolve_operator_class("OBJECT_OT_ImportModel", fallback_module="import_ops"),
     _resolve_operator_class("OBJECT_OT_ImportRbxm", fallback_module="import_ops"),
+    _resolve_operator_class("OBJECT_OT_ImportAvatar", fallback_module="avatar_ops"),
     _resolve_operator_class("OBJECT_OT_ImportFbxAnimation", fallback_module="import_ops"),
     # Rig operators
     _resolve_operator_class("OBJECT_OT_GenRig"),
@@ -270,6 +271,10 @@ def file_import_extend(self, context):
             import_rbxm_op.bl_idname,
             text="Roblox Model/Place (.rbxm/.rbxl)",
         )
+    import_avatar_op = _resolve_operator_class("OBJECT_OT_ImportAvatar", fallback_module="avatar_ops")
+    if import_avatar_op is not None:
+        self.layout.operator_context = "INVOKE_DEFAULT"
+        self.layout.operator(import_avatar_op.bl_idname, text="Roblox Avatar (Username)")
     import_kfs_op = _resolve_operator_class("OBJECT_OT_ImportRobloxAnimations")
     if import_kfs_op is not None:
         self.layout.operator(

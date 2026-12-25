@@ -111,6 +111,10 @@ class OBJECT_PT_RbxAnimations(bpy.types.Panel):
                 icon="IMPORT",
             )
 
+        setup_box.operator(
+            "object.rbxanims_import_avatar", text="Import Avatar (Username)", icon="COMMUNITY"
+        )
+
         # This operator's poll method correctly handles disabling it.
         setup_box.operator(
             "object.rbxanims_genrig", text="Generate Armature", icon="ARMATURE_DATA"

@@ -2348,12 +2348,12 @@ _PROPS_CLASSES = frozenset({
     "Model", "Folder", "Accessory", "WorldModel", "Workspace", "Tool",
     # Part decoration.
     "SpecialMesh", "Texture", "Decal", "SurfaceAppearance", "WrapLayer", "WrapTarget",
-    "MaterialVariant", "CharacterMesh", "StringValue", "NumberValue",
+    "MaterialVariant", "CharacterMesh", "StringValue", "NumberValue", "Vector3Value",
     # Rigging.
     "Motor6D", "Weld", "WeldConstraint", "AnimationConstraint",
     "RigidConstraint", "Snap", "Bone", "Attachment",
     # Scene extras.
-    "Terrain", "Beam", "Shirt", "Pants", "HumanoidDescription", "BodyColors",
+    "Terrain", "Beam", "Shirt", "Pants", "ShirtGraphic", "HumanoidDescription", "BodyColors",
     "Atmosphere", "ColorCorrectionEffect", "BloomEffect", "SunRaysEffect",
     "MaterialService", "Sky", "Lighting",
     "PointLight", "SpotLight", "SurfaceLight",
@@ -2934,7 +2934,11 @@ def _humanoid_description_data(inst: _Instance) -> Dict[str, Any]:
 
 def parse_rbxm(data: bytes) -> Dict[str, Any]:
     """Parse a .rbxm buffer into a metadata dict mirroring the server export."""
-    instances, roots = _parse_chunks(data)
+    return parse_instances(*_parse_chunks(data))
+
+
+def parse_instances(instances: Dict[int, _Instance], roots: Dict[int, _Instance]) -> Dict[str, Any]:
+    """Importer metadata for an instance tree (from a file, or built in memory)."""
     workspace_refs = _workspace_descendant_refs(instances, roots)
     meta = {
         "partAux": rbxm_to_part_aux(instances=instances, roots=roots),
@@ -3164,6 +3168,7 @@ def parse_rbxm(data: bytes) -> Dict[str, Any]:
                 continue
             shirt_template = None
             pants_template = None
+            tshirt_graphic = None
             hd_data = None
             stack = list(model.children)
             while stack:
@@ -3175,6 +3180,10 @@ def parse_rbxm(data: bytes) -> Dict[str, Any]:
                 elif pants_template is None and child.class_name == "Pants":
                     pants_template = _content_to_str(
                         _first_prop(child, "PantsTemplate")
+                    ) or None
+                elif tshirt_graphic is None and child.class_name == "ShirtGraphic":
+                    tshirt_graphic = _content_to_str(
+                        _first_prop(child, "Graphic")
                     ) or None
                 elif hd_data is None and child.class_name == "HumanoidDescription":
                     hd_data = _humanoid_description_data(child)
@@ -3190,6 +3199,8 @@ def parse_rbxm(data: bytes) -> Dict[str, Any]:
                     entry["shirt_template"] = shirt_template
                 if pants_template:
                     entry["pants_template"] = pants_template
+                if tshirt_graphic:
+                    entry["tshirt_graphic"] = tshirt_graphic
                 if body_colors:
                     entry["body_colors"] = body_colors
                 if (

@@ -6733,7 +6733,8 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
             self.report({"INFO"}, f"Imported {imported} model(s).")
         return {"FINISHED"}
 
-    def _import_one(self, context, filepath):
+    def _import_one(self, context, filepath, meta_loaded=None):
+        # ``meta_loaded``: an already parsed model (Import Avatar), no file needed.
         from ..core.rbxm import MAX_RBXM_SOURCE_BYTES, parse_rbxm, RbxmError
         from ..rig.filemesh import fetch_and_parse_filemesh
         from ..rig.creation import _create_mesh_object_from_filemesh
@@ -6743,37 +6744,41 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
         mesh_lod = int(self.mesh_lod)
         import_beams = bool(self.import_beams)
         import_decals = bool(self.import_decals)
-        print(f"[RbxmImport] Reading {'place' if is_place else 'model'}: {os.path.basename(filepath)}")
+        print(
+            f"[RbxmImport] Reading {'place' if is_place else 'model'}: "
+            f"{os.path.basename(filepath) or meta_loaded.get('rigName')}"
+        )
         import_started = time.perf_counter()
         sync_timing = {}
 
-        try:
-            started = time.perf_counter()
-            if os.path.getsize(filepath) > MAX_RBXM_SOURCE_BYTES:
-                self.report({"ERROR"}, "File exceeds the 512 MiB import safety limit.")
+        if meta_loaded is None:
+            try:
+                started = time.perf_counter()
+                if os.path.getsize(filepath) > MAX_RBXM_SOURCE_BYTES:
+                    self.report({"ERROR"}, "File exceeds the 512 MiB import safety limit.")
+                    return "CANCELLED"
+                with open(filepath, "rb") as handle:
+                    raw = handle.read()
+                sync_timing["read"] = time.perf_counter() - started
+            except OSError as exc:
+                self.report({"ERROR"}, f"Could not read file: {exc}")
                 return "CANCELLED"
-            with open(filepath, "rb") as handle:
-                raw = handle.read()
-            sync_timing["read"] = time.perf_counter() - started
-        except OSError as exc:
-            self.report({"ERROR"}, f"Could not read file: {exc}")
-            return "CANCELLED"
 
-        try:
-            t_parse = time.perf_counter()
-            meta_loaded = parse_rbxm(raw)
-            sync_timing["parse"] = time.perf_counter() - t_parse
-            print(f"[RbxmImport] rbxm parse took {sync_timing['parse']:.2f}s")
-        except RbxmError as exc:
-            self.report({"ERROR"}, f"Failed to read the Roblox file: {exc}")
-            return "CANCELLED"
-        except Exception as exc:  # pragma: no cover - defensive
-            self.report({"ERROR"}, f"Unexpected Roblox file read failure: {exc}")
-            return "CANCELLED"
-        finally:
-            # parse_rbxm returns only supported metadata, so the original
-            # place/model byte buffer is no longer needed after parsing.
-            raw = None
+            try:
+                t_parse = time.perf_counter()
+                meta_loaded = parse_rbxm(raw)
+                sync_timing["parse"] = time.perf_counter() - t_parse
+                print(f"[RbxmImport] rbxm parse took {sync_timing['parse']:.2f}s")
+            except RbxmError as exc:
+                self.report({"ERROR"}, f"Failed to read the Roblox file: {exc}")
+                return "CANCELLED"
+            except Exception as exc:  # pragma: no cover - defensive
+                self.report({"ERROR"}, f"Unexpected Roblox file read failure: {exc}")
+                return "CANCELLED"
+            finally:
+                # parse_rbxm returns only supported metadata, so the original
+                # place/model byte buffer is no longer needed after parsing.
+                raw = None
 
         print(f"[RbxmImport] Parsed {len(meta_loaded.get('partAux') or [])} supported parts.")
 
@@ -7312,6 +7317,7 @@ class OBJECT_OT_ImportRbxm(bpy.types.Operator, ImportHelper):
         )
         for note in skipped:
             print(f"[RbxmImport]   skipped: {note}")
+        self.skipped_parts = [n for n in skipped if not n.endswith("(hidden primary part)")]
 
         if built == 0 and not meta_loaded.get("terrain"):
             reason = skipped[0] if skipped else "No supported geometry was produced."

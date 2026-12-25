@@ -3068,6 +3068,7 @@ def _scoped_clothing_context(entry):
         face = entry.get("face_decal") or {}
         clothing.set_clothing_context(
             shirt_template=entry.get("shirt_template"),
+            tshirt_graphic=entry.get("tshirt_graphic"),
             pants_template=entry.get("pants_template"),
             face_texture=entry.get("face_texture") or face.get("texture"),
             body_colors=entry.get("body_colors"),

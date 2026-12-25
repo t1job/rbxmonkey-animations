@@ -16,6 +16,7 @@ This version adds an **Import Animations** button. It loads Roblox animations sa
   - **Replace Same-Named Actions**: re-importing replaces the action instead of adding a `.001` copy.
 - Uses the same pose maths as RBXMonkey's live-sync importer, including Roblox easing styles and IK rig handling. The rig stays where it stands: HumanoidRootPart motion is applied relative to its rest position.
 - **Preview on Click**: in the import window, clicking a file plays it on the rig before you import. **Import Rig** and **Import Roblox** do the same for models: clicking a file shows it in the viewport first.
+- **Import Avatar (Username)**: type a Roblox username to import that player's avatar, rigged as R6 or R15 and ready to animate. Needs the Roblox login.
 - **Roblox XML files**: **Import Roblox** opens `.rbxmx` models and `.rbxlx` places as well as `.rbxm`/`.rbxl`.
 - **Effects › Add Blood (.abc)**: adds a blood-splatter Alembic timed to the rig's current animation and following the rig. Bring your own `.abc` and material `.blend`; none are included with this add-on.
 - **Effects › Add Weapon**: imports a weapon (`.obj`, `.fbx`, `.gltf`/`.glb`, `.stl`, `.ply`, `.usd`, `.abc` or Roblox `.rbxm`) and constrains it to the rig's right hand. Grip attachments in `.rbxm` weapons are used when present; adjust the hold by moving the `Weapon_<name>` empty.
@@ -36,7 +37,7 @@ If the official RBXMonkey is already installed, disable or remove it first. Both
 
 ## Importing animations
 
-1. Bring your rig in with **Import Rig (.obj)** or **Import Roblox (.rbxm/.rbxl)**, then press **Generate Armature**.
+1. Bring your rig in with **Import Rig (.obj)** or **Import Roblox (.rbxm/.rbxl)**, then press **Generate Armature**. Or use **Import Avatar (Username)**, which generates the armature for you.
 2. In **Armature Operations**, set **Target** to that armature.
 3. Press **Import Animations (.rbxm/.rbxmx)**, select one or more files (or tick **Whole Folder**), and press import.
 4. Switch animations in **Dope Sheet › Action Editor**.

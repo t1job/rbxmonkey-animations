@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.0 (2026-12-25)
+
+### Added
+- **Import Avatar (Username)** in Setup and *File › Import*: type a Roblox username (or user ID, or profile link) to import that player's avatar already rigged, with its body, colours, face, classic clothing, T-shirt, 3D clothing and accessories. It stands on the ground at the centre of the scene and works with Import Animations straight away.
+  - **Rig**: the avatar's own body type, or build it as R6 or R15.
+  - **Accessories** can be turned off.
+  - The Roblox login is required, because Roblox only gives current heads and faces to signed-in users.
+  - Anything that can't be imported is named in the message at the end. Makeup isn't supported, and 3D clothing is left out on R6 (as in Roblox).
+- **Import Roblox** shows T-shirts (`ShirtGraphic`) on the torso.
+
+### Fixed
+- Characters wearing Roblox's default face were imported with a solid black head.
+
 ## 3.4.1 (2026-12-11)
 
 ### Changed

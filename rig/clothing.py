@@ -242,7 +242,7 @@ _GROUP_RECT = {
 # Bake order per limb group, bottom layer first (Roblox layer indices:
 # pants=1 then shirt=2 on the torso; shirt=1 on arms; pants=1 on legs).
 _GROUP_LAYERS = {
-    "torso": ("pants_template", "shirt_template"),
+    "torso": ("pants_template", "shirt_template", "tshirt_graphic"),
     "left_arm": ("shirt_template",),
     "right_arm": ("shirt_template",),
     "left_leg": ("pants_template",),
@@ -423,6 +423,7 @@ def _get_guide_for_resource(resource: str, rect_height: int) -> Optional[_GuideL
 _CLOTHING_CONTEXT = {
     "shirt_template": None,
     "pants_template": None,
+    "tshirt_graphic": None,
     "face_texture": None,
     "face_transparency": 0.0,
     "body_colors": {},
@@ -448,16 +449,19 @@ def _context_cache_tag() -> tuple:
     return (
         _CLOTHING_CONTEXT.get("shirt_template"),
         _CLOTHING_CONTEXT.get("pants_template"),
+        _CLOTHING_CONTEXT.get("tshirt_graphic"),
         _CLOTHING_CONTEXT.get("face_texture"),
         _CLOTHING_CONTEXT.get("face_transparency"),
         color_items,
     )
 
 
-def set_clothing_context(shirt_template=None, pants_template=None, face_texture=None, body_colors=None, face_transparency=None):
+def set_clothing_context(shirt_template=None, pants_template=None, face_texture=None, body_colors=None, face_transparency=None,
+                         tshirt_graphic=None):
     """Prime the clothing pipeline for an import (called by the operator)."""
     _CLOTHING_CONTEXT["shirt_template"] = shirt_template
     _CLOTHING_CONTEXT["pants_template"] = pants_template
+    _CLOTHING_CONTEXT["tshirt_graphic"] = tshirt_graphic
     _CLOTHING_CONTEXT["face_texture"] = face_texture
     _CLOTHING_CONTEXT["body_colors"] = dict(body_colors or {})
     try:
@@ -475,6 +479,7 @@ def clothing_available() -> bool:
     return bool(
         _CLOTHING_CONTEXT.get("shirt_template")
         or _CLOTHING_CONTEXT.get("pants_template")
+        or _CLOTHING_CONTEXT.get("tshirt_graphic")
         or _CLOTHING_CONTEXT.get("face_texture")
         or _CLOTHING_CONTEXT.get("body_colors")
     )
@@ -502,7 +507,7 @@ def context_texture_refs(part_name: str, tint_ref=None) -> Tuple[str, ...]:
         if r6_limb is not None:
             # The R6 implementation builds one shared clothing canvas before
             # cropping limbs, so either template is a real dependency.
-            keys = ("pants_template", "shirt_template")
+            keys = ("pants_template", "shirt_template", "tshirt_graphic")
         else:
             keys = _GROUP_LAYERS.get(group, ())
         refs = tuple(_CLOTHING_CONTEXT.get(key) for key in keys)
@@ -522,6 +527,37 @@ def context_signature(part_name: str, tint_ref=None) -> tuple:
 # ---------------------------------------------------------------------------
 # Bake
 # ---------------------------------------------------------------------------
+
+# Classic shirt template size, and its front-of-torso square (x, y, side).
+_TEMPLATE_W, _TEMPLATE_H = 585, 559
+_TEMPLATE_CHEST = (231, 74, 128)
+
+
+def _layer_template(layer_key: str, ref, template_provider):
+    """Template pixels for one clothing layer, or None.
+
+    A T-shirt is a plain square picture. Roblox draws it on the front of the
+    torso over the shirt, so place it there on an empty shirt template."""
+    template = template_provider(ref)
+    if template is None or layer_key != "tshirt_graphic":
+        return template
+    np = _numpy()
+    if np is None:
+        return None
+    pixels, w, h, has_alpha = template
+    picture = np.asarray(pixels, dtype=np.float32).reshape(h, w, 4)
+    scale = 4  # keep detail: pictures are usually larger than 128 px
+    x, y, side = (value * scale for value in _TEMPLATE_CHEST)
+    tw, th = _TEMPLATE_W * scale, _TEMPLATE_H * scale
+    canvas = np.zeros((th, tw, 4), dtype=np.float32)
+    rows = (np.arange(side) + 0.5) * h / side
+    cols = (np.arange(side) + 0.5) * w / side
+    chest = picture[rows.astype(int)[:, None], cols.astype(int)[None, :]]
+    if not has_alpha:
+        chest[:, :, 3] = 1.0
+    bottom = th - y - side  # Blender rows run bottom-up
+    canvas[bottom:bottom + side, x:x + side] = chest
+    return canvas.reshape(-1), tw, th, True
 
 
 def _tri_pixel_pack(np, tri: _GuideTriangle, w: int, h: int):
@@ -827,7 +863,7 @@ def _bake_group_pixels_np(np, group: str, body_rgba, template_provider):
         ref = _CLOTHING_CONTEXT.get(layer_key)
         if not ref or lookup is None:
             continue
-        template = template_provider(ref)
+        template = _layer_template(layer_key, ref, template_provider)
         if template is None:
             print(f"[RbxClothing] template fetch failed for {layer_key} ref={ref!r}")
             continue
@@ -863,7 +899,7 @@ def _bake_group_pixels(group: str, body_rgba, template_provider):
         ref = _CLOTHING_CONTEXT.get(layer_key)
         if not ref or lookup is None:
             continue
-        template = template_provider(ref)
+        template = _layer_template(layer_key, ref, template_provider)
         if template is None:
             print(f"[RbxClothing] template fetch failed for {layer_key} ref={ref!r}")
             continue
@@ -891,7 +927,12 @@ def _template_pixels_bpy(image):
         return None
     if len(pixels) < tw * th * 4:
         return None
-    has_alpha = getattr(image, "depth", 32) == 32
+    # Read the pixels, not image.depth: grey + alpha PNGs (Roblox's default
+    # face) aren't 32-bit but do have transparency.
+    if np is not None:
+        has_alpha = bool((pixels[3::4] < 1.0).any())
+    else:
+        has_alpha = any(alpha < 1.0 for alpha in pixels[3::4])
     return pixels, tw, th, has_alpha
 
 
@@ -967,6 +1008,7 @@ def _r6_clothing_canvas_np(np, template_provider):
     for layer_key, resource in (
         ("pants_template", _R6_GUIDE_PANTS),
         ("shirt_template", _R6_GUIDE_SHIRT),
+        ("tshirt_graphic", _R6_GUIDE_SHIRT),
     ):
         ref = _CLOTHING_CONTEXT.get(layer_key)
         if not ref:
@@ -975,7 +1017,7 @@ def _r6_clothing_canvas_np(np, template_provider):
         if lookup is None:
             print(f"[RbxClothing] R6: no guide for {resource}")
             continue
-        template = template_provider(ref)
+        template = _layer_template(layer_key, ref, template_provider)
         if template is None:
             print(f"[RbxClothing] R6: template fetch failed for {layer_key} ref={ref!r}")
             continue
@@ -1000,6 +1042,7 @@ def _r6_clothing_canvas(template_provider):
     for layer_key, resource in (
         ("pants_template", _R6_GUIDE_PANTS),
         ("shirt_template", _R6_GUIDE_SHIRT),
+        ("tshirt_graphic", _R6_GUIDE_SHIRT),
     ):
         ref = _CLOTHING_CONTEXT.get(layer_key)
         if not ref:
@@ -1008,7 +1051,7 @@ def _r6_clothing_canvas(template_provider):
         if lookup is None:
             print(f"[RbxClothing] R6: no guide for {resource}")
             continue
-        template = template_provider(ref)
+        template = _layer_template(layer_key, ref, template_provider)
         if template is None:
             print(f"[RbxClothing] R6: template fetch failed for {layer_key} ref={ref!r}")
             continue
